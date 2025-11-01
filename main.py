@@ -41,6 +41,10 @@ class Grid:
         self._rng = np.random.default_rng(seed)
         self.reset()
 
+    @property
+    def generation(self):
+        return self._generation
+
     def _calculate_neighbour_sum(self, row, col):
         self.logger.debug(f"Calculating neighbour sum for {row=}, {col=}")
         neighbours_sum = 0
@@ -77,24 +81,16 @@ class Grid:
 
         return neighbours_sum
 
-    @property
-    def generation(self):
-        return self._generation
-
     def reset(self):
         self.grid = self._rng.integers(0, 2, (self._grid_size, self._grid_size))
         self._generation = 0
 
     def print(self):
         print(f"Generation {self.generation}")
-        print(self.grid)
-        # for row in self.grid:
-        #     print(self.border_start, end="")
-        #     for cell in row:
-        #         print(cell, end="")
-        # print(self.border_end)
+        print(self.grid, end="\n\n")
 
     def step(self):
+        prev_generation_grid = self.grid.copy()
         for row in range(self._grid_size):
             for col in range(self._grid_size):
                 num_alive_neighbours = self._calculate_neighbour_sum(row, col)
@@ -117,26 +113,39 @@ class Grid:
                         self.grid[row, col] = 1
 
         self._generation += 1
+        self._no_change = np.array_equal(prev_generation_grid, self.grid)
 
+    def run(self, num_generations: int | None = None, print_each_gen: bool = True):
+        """Runs the simulation num_generations times, or endlessly until stopped if None"""
 
-# # grid = [[DEAD_CHAR] * GRID_SIZE] * GRID_SIZE
-# # grid: Grid | None = []
+        stop_generation = self.generation + (num_generations or 0)
+        try:
+            while True:
+                # Finish condition
+                if num_generations is not None and self.generation >= stop_generation:
+                    break
 
-# def init_grid() -> Grid:
-#     grid = [[DEAD_CHAR] * GRID_SIZE] * GRID_SIZE
-#     for row in range(GRID_SIZE):
-#         for cell in range(GRID_SIZE):
-#             char = aLIVE_CHAR if random.randint(0, 1) else DEAD_CHAR
-#             grid[row][cell] = char
-#     return grid
+                self.step()
+                if print_each_gen:
+                    self.print()
+
+                # Stop early if grid is all dead
+                if not self.grid.sum():
+                    print(f"Simulation died on generation {self.generation}")
+                    break
+
+                # Stop early if there is no change
+                if self._no_change:
+                    print(f"Simulation got stuck on generation {self.generation}")
+                    break
+
+        except KeyboardInterrupt:
+            print(f"Keyboard interrupt on generation {self.generation}")
 
 
 def main():
-    grid = Grid(grid_size=5)
-    grid.print()
-    grid.step()
-    print()
-    grid.print()
+    grid = Grid(grid_size=20)
+    grid.run(50, print_each_gen=True)
 
 
 if __name__ == "__main__":
