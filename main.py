@@ -35,7 +35,7 @@ class Grid:
         self.logger = logging.getLogger(__name__)
         # logging.basicConfig(filename='main.log', level=logging.INFO)
         self.logger.setLevel(logging.INFO)
-        handler =  logging.StreamHandler(sys.stdout)
+        handler = logging.StreamHandler(sys.stdout)
         self.logger.addHandler(handler)
 
         self._rng = np.random.default_rng(seed)
@@ -98,7 +98,24 @@ class Grid:
         for row in range(self._grid_size):
             for col in range(self._grid_size):
                 num_alive_neighbours = self._calculate_neighbour_sum(row, col)
-                self.logger.debug('LP num_alive_neighbours: ', num_alive_neighbours)
+                self.logger.debug("LP num_alive_neighbours: ", num_alive_neighbours)
+
+                # Living cell
+                if self.grid[row, col]:
+                    # Die
+                    if num_alive_neighbours < 2 or num_alive_neighbours > 3:
+                        self.logger.debug("Cell dying")
+                        self.grid[row, col] = 0
+                    else:
+                        self.logger.debug("Cell lives on")
+
+                # Dead cell
+                else:
+                    # Come to live
+                    if num_alive_neighbours == 3:
+                        self.logger.debug("Cell coming to life")
+                        self.grid[row, col] = 1
+
         self._generation += 1
 
 
